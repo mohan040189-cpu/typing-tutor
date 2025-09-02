@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Typing Tutor App with User Management</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #f0f4ff;
+    color: #222;
+  }
+  header {
+    background: #344e86;
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 {
+    margin: 0; font-size: 1.7rem;
+    user-select: none;
+  }
+  nav button {
+    background: #ff6f91;
+    border: none;
+    color: white;
+    font-weight: 600;
+    padding: 8px 16px;
+    margin-left: 10px;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: background 0.3s ease;
+  }
+  nav button:hover {
+    background: #ff4b6e;
+  }
+  nav button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+  main {
+    padding: 25px 20px;
+    max-width: 900px;
+    margin: auto;
+    min-height: 75vh;
+  }
+  .hidden {
+    display: none !important;
+  }
+
+  /* Modal Styles */
+  #modal {
+    position: fixed;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content:center;
+    align-items: center;
+    z-index: 1000;
+  }
+  #modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 320px;
+    padding: 25px 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  #modal-content h2 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    text-align: center;
+  }
+  #modal-content input {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 15px;
+    border: 1.5px solid #ccc;
+    border-radius: 5px;
+    font-size: 1rem;
+  }
+  #modal-content button {
+    width: 100%;
+    padding: 12px;
+    font-weight: 600;
+    background: #344e86;
+    border: none;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  #modal-content button:hover {
+    background: #2a3f6e;
+  }
+  #modal-error {
+    color: #d93025;
+    font-weight: 700;
+    margin-bottom: 12px;
+    min-height: 20px;
+    text-align: center;
+  }
+
+  /* Homepage styling */
+  #homepage h2 {
+    color: #344e86;
+  }
+  #homepage ul {
+    list-style-type: disc;
+    margin-left: 20px;
+  }
+
+  /* Welcome & User management */
+  #welcome-message {
+    background: #e4f0ff;
+    padding: 20px 18px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border-left: 6px solid #344e86;
+  }
+  #user-list {
+    background: #fff6f6;
+    border-left: 6px solid #ff6f91;
+    border-radius: 8px;
+    padding: 15px 18px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  #user-list h3 {
+    margin-top: 0;
+    color: #ff4b6e;
+  }
+  #user-list table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #user-list th, #user-list td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #ccc;
+  }
+  #user-list th {
+    background: #ffd7de;
+    text-align: left;
+  }
+
+  /* Typing Test */
+  #typing-test {
+    background: #fff;
+    padding: 25px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  #typing-test h2 {
+    margin-top: 0;
+    color: #344e86;
+    margin-bottom: 15px;
+  }
+  #test-sentence {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #222;
+  }
+  #user-input {
+    width: 100%;
+    font-size: 1.1rem;
+    padding: 12px 15px;
+    border: 2px solid #ccc;
+    border-radius: 6px;
+    outline-offset: 2px;
+    box-sizing: border-box;
+    transition: border-color 0.3s ease;
+  }
+  #user-input.correct {
+    border-color: #4caf50;
+  }
+  #user-input.incorrect {
+    border-color: #d93025;
+  }
+  #stats {
+    margin-top: 15px;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  #typing-buttons {
+    margin-top: 20px;
+  }
+  #typing-buttons button {
+    padding: 10px 18px;
+    margin-right: 12px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #344e86;
+    color: white;
+    transition: background 0.3s ease;
+  }
+  #typing-buttons button:hover {
+    background: #2a3f6e;
+  }
+  #typing-buttons button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    main {
+      padding: 20px 10px;
+    }
+    nav button {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Typing Tutor App</h1>
+  <nav id="nav-buttons">
+    <button id="nav-home">Home</button>
+    <button id="nav-login">Login / Register</button>
+    <button id="nav-start" disabled>Start Typing</button>
+    <button id="nav-logout" class="hidden">Logout</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Homepage -->
+  <section id="homepage">
+    <h2>Welcome to Typing Tutor!</h2>
+    <p>Improving your typing speed and accuracy can transform your productivity and computer skills.</p>
+    <h3>How to Increase Typing Speed:</h3>
+    <ul>
+      <li><strong>Practice regularly:</strong> Set aside time daily for typing exercises.</li>
+      <li><strong>Focus on accuracy:</strong> Speed comes naturally when accuracy improves.</li>
+      <li><strong>Use proper finger placement:</strong> Follow the home row and proper technique.</li>
+      <li><strong>Try different typing exercises:</strong> Vary your practice with quotes, paragraphs, and games.</li>
+      <li><strong>Take breaks:</strong> Avoid strain by resting your hands and eyes.</li>
+    </ul>
+    <p>Use the Login/Register button above to create your account or login.</p>
+  </section>
+
+  <!-- Welcome message & Admin User List -->
+  <section id="welcome-section" class="hidden" aria-live="polite">
+    <div id="welcome-message"></div>
+    <div id="user-list" class="hidden">
+      <h3>All Registered Users (Admin view)</h3>
+      <table>
+        <thead>
+          <tr><th>Username</th><th>Password</th></tr>
+        </thead>
+        <tbody id="user-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Typing Test -->
+  <section id="typing-test" class="hidden" aria-live="polite">
+    <h2>Typing Practice</h2>
+    <div id="test-sentence"></div>
+    <input id="user-input" type="text" autocomplete="off" aria-label="Typing input" />
+    <div id="stats">Speed: 0 WPM | Accuracy: 100%</div>
+    <div id="typing-buttons">
+      <button id="restart-btn" disabled>Restart</button>
+      <button id="back-home-btn">Back to Home</button>
+    </div>
+  </section>
+</main>
+
+<!-- Modal for Login/Register -->
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div id="modal-content">
+    <h2 id="modal-title">Login or Register</h2>
+    <input id="modal-username" type="text" placeholder="Username" autocomplete="username" aria-label="Username" />
+    <input id="modal-password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" />
+    <div id="modal-error" role="alert" aria-live="assertive"></div>
+    <button id="modal-login-btn">Login</button>
+    <button id="modal-register-btn" style="margin-top: 10px; background: #ff6f91;">Register</button>
+    <button id="modal-close-btn" style="margin-top: 12px; background: #ccc; color: #444;">Cancel</button>
+  </div>
+</div>
+
+<script>
+  // Admin credentials
+  const adminUsername = "Anonymous";
+  const adminPassword = "adityasingh521001";
+
+  // DOM Elements
+  const navHomeBtn = document.getElementById("nav-home");
+  const navLoginBtn = document.getElementById("nav-login");
+  const navStartBtn = document.getElementById("nav-start");
+  const navLogoutBtn = document.getElementById("nav-logout");
+
+  const homepageSection = document.getElementById("homepage");
+  const welcomeSection = document.getElementById("welcome-section");
+  const welcomeMessage = document.getElementById("welcome-message");
+  const userListSection = document.getElementById("user-list");
+  const userTableBody = document.getElementById("user-table-body");
+
+  const typingTestSection = document.getElementById("typing-test");
+  const testSentenceDiv = document.getElementById("test-sentence");
+  const userInput = document.getElementById("user-input");
+  const statsDiv = document.getElementById("stats");
+  const restartBtn = document.getElementById("restart-btn");
+  const backHomeBtn = document.getElementById("back-home-btn");
+
+  const modal = document.getElementById("modal");
+  const modalUsername = document.getElementById("modal-username");
+  const modalPassword = document.getElementById("modal-password");
+  const modalError = document.getElementById("modal-error");
+  const modalLoginBtn = document.getElementById("modal-login-btn");
+  const modalRegisterBtn = document.getElementById("modal-register-btn");
+  const modalCloseBtn = document.getElementById("modal-close-btn");
+
+  // Typing test data & state
+  const sentences = [
+    "The quick brown fox jumps over the lazy dog.",
+    "Practice makes perfect, so keep typing!",
+    "Typing speed and accuracy will improve with time.",
+    "Use all your fingers and keep your eyes on the screen.",
+    "A journey of a thousand miles begins with a single step.",
+    "Consistency and patience are the keys to success.",
+  ];
+
+  let currentSentence = "";
+  let startTime = null;
+  let isTestActive = false;
+
+  // User session info
+  let loggedInUser = null;
+  let isAdmin = false;
+
+  // ----- Utilities -----
+  // Load users from localStorage or initialize empty array
+  function loadUsers() {
+    const usersJSON = localStorage.getItem("typingTutorUsers");
+    if (!usersJSON) return [];
+    try {
+      return JSON.parse(usersJSON);
+    } catch {
+      return [];
+    }
+  }
+
+  // Save users to localStorage
+  function saveUsers(users) {
+    localStorage.setItem("typingTutorUsers", JSON.stringify(users));
+  }
+
+  // Find user by username
+  function findUser(username) {
+    const users = loadUsers();
+    return users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  }
+
+  // Add user (returns true if success, false if username taken)
+  function addUser(username, password) {
+    const users = loadUsers();
+    if (findUser(username)) return false;
+    users.push({username, password});
+    saveUsers(users);
+    return true;
+  }
+
+  // Update UI nav buttons for login state
+  function updateNav() {
+    if (loggedInUser) {
+      navLoginBtn.classList.add("hidden");
+      navLogoutBtn.classList.remove("hidden");
+      navStartBtn.disabled = false;
+    } else {
+      navLoginBtn.classList.remove("hidden");
+      navLogoutBtn.classList.add("hidden");
+      navStartBtn.disabled = true;
+    }
+  }
+
+  // Show homepage, hide others
+  function showHomepage() {
+    homepageSection.classList.remove("hidden");
+    welcomeSection.classList.add("hidden");
+    userListSection.classList.add("hidden");
+    typingTestSection.classList.add("hidden");
+  }
+
+  // Show welcome section with greeting and optionally user list if admin
+  function showWelcome() {
+    homepageSection.classList.add("hidden");
+    welcomeSection.classList.remove("hidden");
+    typingTestSection.classList.add("hidden");
+
+    welcomeMessage.innerHTML = `<h2>Welcome, ${loggedInUser}!</h2>
+      <p>Glad to have you back. Ready to improve your typing skills?</p>`;
+
+    if (isAdmin) {
+      userListSection.classList.remove("hidden");
+      renderUserList();
+    } else {
+      userListSection.classList.add("hidden");
+    }
+  }
+
+  // Render user list table (admin only)
+  function renderUserList() {
+    const users = loadUsers();
+    userTableBody.innerHTML = "";
+    users.forEach(user => {
+      const tr = document.createElement("tr");
+      const tdUser = document.createElement("td");
+      tdUser.textContent = user.username;
+      const tdPass = document.createElement("td");
+      tdPass.textContent = user.password;
+      tr.appendChild(tdUser);
+      tr.appendChild(tdPass);
+      userTableBody.appendChild(tr);
+    });
+  }
+
+  // Show typing test section
+  function showTypingTest() {
+    homepageSection.classList.add("hidden");
+    welcomeSection.classList.add("hidden");
+    userListSection.classList.add("hidden");
+    typingTestSection.classList.remove("hidden");
+    restartBtn.disabled = true;
+    startTypingTest();
+  }
+
+  // Start typing test setup
+  function startTypingTest() {
+    currentSentence = sentences[Math.floor(Math.random() * sentences.length)];
+    testSentenceDiv.textContent = currentSentence;
+    userInput.value = "";
+    userInput.disabled = false;
+    userInput.classList.remove("correct", "incorrect");
+    statsDiv.textContent = "Speed: 0 WPM | Accuracy: 100%";
+    startTime = null;
+    isTestActive = true;
+    restartBtn.disabled = true;
+    userInput.focus();
+  }
+
+  // Calculate words per minute & accuracy
+  function calculateStats() {
+    if (!startTime) return;
+    const elapsedMinutes = (Date.now() - startTime) / 60000;
+    const wordsTyped = userInput.value.trim().split(/\s+/).length;
+    const wpm = Math.round(wordsTyped / elapsedMinutes);
+
+    // Accuracy calculation: count matching characters from start
+    let correctChars = 0;
+    for (let i = 0; i < userInput.value.length; i++) {
+      if (userInput.value[i] === currentSentence[i]) {
+        correctChars++;
+      }
+    }
+    const accuracy = userInput.value.length === 0 ? 100 : Math.round((correctChars / userInput.value.length) * 100);
+
+    return {wpm: isNaN(wpm) || wpm < 0 ? 0 : wpm, accuracy};
+  }
+
+  // Event Handlers
+  navHomeBtn.addEventListener("click", () => {
+    showHomepage();
+  });
+
+  navLoginBtn.addEventListener("click", () => {
+    openModal();
+  });
+
+  navLogoutBtn.addEventListener("click", () => {
+    loggedInUser = null;
+    isAdmin = false;
+    updateNav();
+    showHomepage();
+  });
+
+  navStartBtn.addEventListener("click", () => {
+    if (!loggedInUser) {
+      alert("Please login first to start typing practice.");
+      return;
+    }
+    showTypingTest();
+  });
+
+  // Modal open
+  function openModal() {
+    modalError.textContent = "";
+    modalUsername.value = "";
+    modalPassword.value = "";
+    modal.classList.remove("hidden");
+    modalUsername.focus();
+  }
+
+  // Modal close
+  modalCloseBtn.addEventListener("click", () => {
+    modal.classList.add("hidden");
+  });
+
+  // Login button in modal
+  modalLoginBtn.addEventListener("click", () => {
+    const username = modalUsername.value.trim();
+    const password = modalPassword.value;
+    if (!username || !password) {
+      modalError.textContent = "Please enter username and password.";
+      return;
+    }
+
+    // Admin login check
+    if (username === adminUsername && password === adminPassword) {
+      loggedInUser = adminUsername;
+      isAdmin = true;
+      modal.classList.add("hidden");
+      updateNav();
+      showWelcome();
+      return;
+    }
+
+    // Normal user login check
+    const user = findUser(username);
+    if (!user || user.password !== password) {
+      modalError.textContent = "Invalid username or password.";
+      return;
+    }
+
+    loggedInUser = user.username;
+    isAdmin = false;
+    modal.classList.add("hidden");
+    updateNav();
+    showWelcome();
+  });
+
+  // Register button in modal
+  modalRegisterBtn.addEventListener("click", () => {
+    const username = modalUsername.value.trim();
+    const password = modalPassword.value;
+    if (!username || !password) {
+      modalError.textContent = "Please enter username and password.";
+      return;
+    }
+    if (username === adminUsername) {
+      modalError.textContent = "Cannot register admin username.";
+      return;
+    }
+    if (findUser(username)) {
+      modalError.textContent = "Username already taken.";
+      return;
+    }
+    addUser(username, password);
+    modalError.style.color = "green";
+    modalError.textContent = "Registration successful! You can now login.";
+  });
+
+  // Typing test input event
+  userInput.addEventListener("input", () => {
+    if (!isTestActive) return;
+    if (!startTime) {
+      startTime = Date.now();
+      restartBtn.disabled = false;
+    }
+
+    const val = userInput.value;
+    // Check if correct so far
+    let correctSoFar = true;
+    for (let i = 0; i < val.length; i++) {
+      if (val[i] !== currentSentence[i]) {
+        correctSoFar = false;
+        break;
+      }
+    }
+
+    if (correctSoFar) {
+      userInput.classList.add("correct");
+      userInput.classList.remove("incorrect");
+    } else {
+      userInput.classList.add("incorrect");
+      userInput.classList.remove("correct");
+    }
+
+    // Check if finished
+    if (val === currentSentence) {
+      userInput.disabled = true;
+      isTestActive = false;
+    }
+
+    const stats = calculateStats();
+    statsDiv.textContent = `Speed: ${stats.wpm} WPM | Accuracy: ${stats.accuracy}%`;
+  });
+
+  // Restart button event
+  restartBtn.addEventListener("click", () => {
+    startTypingTest();
+  });
+
+  // Back home button event
+  backHomeBtn.addEventListener("click", () => {
+    showWelcome();
+  });
+
+  // On load - update nav & show homepage
+  updateNav();
+  showHomepage();
+
+</script>
+
+</body>
+</html>
